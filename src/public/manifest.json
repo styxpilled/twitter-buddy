@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Twitter Buddy",
+  "version": "0.1.0",
+  "description": "Keeps a private, local log of every post you actually see, so you can find it again later.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "twitter-buddy@localhost",
+      "strict_min_version": "115.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": ["storage", "unlimitedStorage", "alarms"],
+  "host_permissions": ["*://*.twimg.com/*"],
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://x.com/*", "*://twitter.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Twitter Buddy",
+    "default_popup": "popup/index.html",
+    "default_icon": "icon.svg"
+  }
+}

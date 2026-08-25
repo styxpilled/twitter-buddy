@@ -1,0 +1,32 @@
+{
+  "name": "twitter-buddy-2",
+  "version": "1.0.0",
+  "description": "Firefox extension that logs every post you scroll past, so you can find it again.",
+  "private": true,
+  "scripts": {
+    "build": "run-s build:pages build:content build:background",
+    "build:pages": "vite build --mode pages",
+    "build:content": "vite build --mode content",
+    "build:background": "vite build --mode background",
+    "dev": "run-p \"build:* -- --watch\"",
+    "start": "web-ext run --source-dir dist --url https://x.com/home"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.15.1",
+      "onFail": "download"
+    }
+  },
+  "type": "module",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "npm-run-all2": "^9.0.3",
+    "svelte": "^5.56.10",
+    "vite": "^8.2.2",
+    "web-ext": "^10.6.0"
+  }
+}
