@@ -4,12 +4,15 @@
   "description": "Firefox extension that logs every post you scroll past, so you can find it again.",
   "private": true,
   "scripts": {
-    "build": "run-s build:pages build:content build:background",
-    "build:pages": "vite build --mode pages",
-    "build:content": "vite build --mode content",
-    "build:background": "vite build --mode background",
-    "dev": "run-p \"build:* -- --watch\"",
-    "start": "web-ext run --source-dir dist --url https://x.com/home"
+    "build": "run-s build:*",
+    "build:firefox": "vite build -m pages:firefox && vite build -m content:firefox && vite build -m background:firefox",
+    "build:chrome": "vite build -m pages:chrome && vite build -m content:chrome && vite build -m background:chrome",
+    "watch": "vite build --watch",
+    "dev": "run-p dev:*",
+    "dev:firefox": "run-p \"watch -- -m pages:firefox\" \"watch -- -m content:firefox\" \"watch -- -m background:firefox\"",
+    "dev:chrome": "run-p \"watch -- -m pages:chrome\" \"watch -- -m content:chrome\" \"watch -- -m background:chrome\"",
+    "start": "web-ext run --source-dir dist/firefox --url https://x.com/home",
+    "start:chrome": "web-ext run --target chromium --source-dir dist/chrome --url https://x.com/home"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +26,7 @@
   },
   "type": "module",
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "npm-run-all2": "^9.0.3",
     "svelte": "^5.56.10",

@@ -27,7 +27,7 @@ export function parsePost(article) {
     avatar: own(article, "img").find((img) => img.alt === `@${handle}`)?.src ?? "",
     text: own(article, 'div[dir="auto"]').find((el) => !el.closest("a"))?.textContent ?? "",
     media: mediaUrls(article),
-    quoted: quoted ? { handle: quoted.handle, text: quoted.text } : null,
+    quoted: quoted ? { handle: quoted.handle, text: quoted.text, media: quoted.media } : null,
     repostedBy: repostedBy(article),
     postedAt: snowflakeTime(id),
     firstSeen: Date.now(),
@@ -53,7 +53,7 @@ function repostedBy(article) {
 
 function mediaUrls(article) {
   const urls = new Set();
-  for (const img of article.querySelectorAll('img[src*="/media/"]')) urls.add(img.src);
-  for (const video of article.querySelectorAll("video[poster]")) urls.add(video.poster);
+  for (const img of own(article, 'img[src*="/media/"]')) urls.add(img.src);
+  for (const video of own(article, "video[poster]")) urls.add(video.poster);
   return [...urls];
 }

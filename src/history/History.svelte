@@ -2,6 +2,7 @@
   import PostCard from "../lib/ui/PostCard.svelte";
   import { dayLabel } from "../lib/ui/format.js";
   import { listPosts, setStarred, deletePost, countPosts, pageToken } from "../lib/db.js";
+  import { send } from "../lib/messages.js";
   import {
     getRetentionHours,
     setRetentionHours,
@@ -60,7 +61,7 @@
   async function pruneNow() {
     pruning = true;
     try {
-      await browser.runtime.sendMessage({ type: "prune" });
+      await send({ type: "prune" });
     } finally {
       pruning = false;
     }

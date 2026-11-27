@@ -15,6 +15,7 @@
  *    at 4000px/s out of the log.
  */
 import { parsePost } from "./parse.js";
+import { send } from "../lib/messages.js";
 
 const DWELL_MS = 600; // how long a post must stay on screen to count
 const FLUSH_MS = 1500; // batch window before we hand posts to the background
@@ -63,7 +64,7 @@ async function flush() {
   pending.clear();
   if (!posts.length) return;
   try {
-    await browser.runtime.sendMessage({ type: "posts", posts });
+    await send({ type: "posts", posts });
   } catch (err) {
     // Background asleep or extension reloading — let these posts be
     // re-captured on the next sweep rather than losing them silently.

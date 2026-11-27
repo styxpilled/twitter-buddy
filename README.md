@@ -1,48 +1,73 @@
 # Twitter Buddy
 
-Twitter Buddy is a Firefox extension. It makes a local log of the posts that you
-see on x.com. Use the log to find a post again if you did not save it. No data
-goes out of your computer.
+Twitter Buddy is an extension for Firefox and Chrome. It makes a local log of
+the posts that you see on x.com. Use the log to find a post again if you did not
+save it. No data goes out of your computer.
 
 ## How to build and start
 
 ```sh
 pnpm install
-pnpm build   # build one time into dist/
-pnpm start   # start a test Firefox that has the extension
+pnpm build          # build one time into dist/firefox/ and dist/chrome/
+pnpm start          # start a test Firefox that has the extension
+pnpm start:chrome   # start a test Chrome that has the extension
 ```
 
-`pnpm dev` builds the three bundles again after each change. `pnpm start` loads
-the extension again when `dist/` changes.
+`pnpm dev` builds the bundles again after each change. Use `pnpm dev:firefox` or
+`pnpm dev:chrome` for one browser only. `pnpm start` loads the extension again
+when `dist/firefox/` changes.
 
 To use your usual Firefox, do these steps:
 
 1. Open `about:debugging`.
 2. Select **This Firefox**.
 3. Select **Load Temporary Add-on**.
-4. Select `dist/manifest.json`.
+4. Select `dist/firefox/manifest.json`.
 
 Caution: Firefox deletes a temporary add-on and its database at each restart.
+
+To use your usual Chrome, do these steps:
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Select **Load unpacked**.
+4. Select the `dist/chrome/` directory.
 
 ## The parts
 
 ```
-src/content/     finds the posts on x.com and sends them to the background script
-src/background/  writes to the database and deletes the old posts
-src/lib/db.js    the database code, for the pages and the background script
-src/popup/       the toolbar popup: recent posts and search
-src/history/     the full history page
-src/public/      manifest.json and the icon; vite copies them to dist/
+src/content/       finds the posts on x.com and sends them to the background script
+src/background/    writes to the database and deletes the old posts
+src/lib/db.js      the database code, for the pages and the background script
+src/popup/         the toolbar popup: recent posts and search
+src/history/       the full history page
+src/manifest.json  the Firefox manifest; the build changes a copy for Chrome
+src/public/        the icon; vite copies it to dist/
 ```
 
 A content script uses the origin of x.com. Therefore it cannot read the database
 of the extension. The content script sends each post to the background script
-with `runtime.sendMessage`. The popup and the history page use the origin of the
-extension, and read the database directly.
+with `send` from `src/lib/messages.js`. The popup and the history page use the
+origin of the extension, and read the database directly.
 
-Vite makes three builds in one `dist/` directory. The Svelte pages are ES
-modules. `content.js` and `background.js` are IIFE bundles, because content
-scripts and Gecko MV3 background scripts cannot be modules.
+Vite makes three builds for each browser, in `dist/firefox/` and `dist/chrome/`.
+The Svelte pages are ES modules. `content.js` and `background.js` are IIFE
+bundles, because content scripts and Gecko MV3 background scripts cannot be
+modules.
+
+## Chrome
+
+The code uses the `browser` namespace. The Chrome build replaces `browser` with
+`chrome` at build time. The Chrome manifest has these differences:
+
+- `background.service_worker` replaces `background.scripts`.
+- There is no `browser_specific_settings`.
+- PNG icons replace the SVG icon, because Chrome does not accept SVG icons. The
+  build makes the PNG files from `src/public/icon.svg`.
+
+Chrome ignores a Promise that an `onMessage` listener returns. Therefore the
+background script replies with `sendResponse`, and an error goes back in the
+reply. `src/lib/messages.js` contains the two sides.
 
 ## The rule for "seen"
 
@@ -66,11 +91,12 @@ domains of twitter are on the block list. A site exception from the shield icon
 does not help, because it applies only to the top-level document. An extension
 page has no shield icon.
 
-Host permissions [remove tracking protection for extension
-pages](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/host_permissions)
+Host permissions
+[remove tracking protection for extension pages](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/host_permissions)
 if you give a full domain or a wildcard. `<all_urls>` does not do this.
-Therefore the manifest gives the domain: `"host_permissions":
-["*://*.twimg.com/*"]`. Without this permission, the images do not load.
+Therefore the manifest gives the domain:
+`"host_permissions": ["*://*.twimg.com/*"]`. Without this permission, the images
+do not load.
 
 Note: MV3 Firefox can make a host permission optional. If the images do not
 load, open `about:addons`. Select Twitter Buddy, then Permissions. Then permit
@@ -115,7 +141,9 @@ Therefore there is only one rule for expiry.
 
 ## Values that you can change
 
-- `DWELL_MS` and `VISIBLE_RATIO` in `src/content/index.js` — the rule for "seen".
-- `SEARCH_DEBOUNCE_MS` in the popup page and the history page — the search delay.
+- `DWELL_MS` and `VISIBLE_RATIO` in `src/content/index.js` — the rule for
+  "seen".
+- `SEARCH_DEBOUNCE_MS` in the popup page and the history page — the search
+  delay.
 - `PERIOD_MINUTES` in `src/background/index.js` — the time between deletions.
 - `RETENTION_CHOICES` and `DEFAULT_RETENTION_HOURS` in `src/lib/settings.js`.

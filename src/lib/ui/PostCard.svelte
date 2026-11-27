@@ -4,6 +4,16 @@
   let { post, onstar, ondelete, compact = false } = $props();
 </script>
 
+{#snippet media(urls)}
+  {#if urls?.length}
+    <div class="media">
+      {#each urls.slice(0, 4) as url (url)}
+        <img src={url} alt="" loading="lazy" />
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
 <article class="card" class:compact>
   {#if post.avatar}
     <img class="avatar" src={post.avatar} alt="" loading="lazy" />
@@ -36,16 +46,11 @@
       <blockquote>
         {#if post.quoted.handle}<span class="muted">@{post.quoted.handle}</span>{/if}
         {post.quoted.text}
+        {@render media(post.quoted.media)}
       </blockquote>
     {/if}
 
-    {#if post.media.length && !compact}
-      <div class="media">
-        {#each post.media.slice(0, 4) as url (url)}
-          <img src={url} alt="" loading="lazy" />
-        {/each}
-      </div>
-    {/if}
+    {@render media(post.media)}
   </div>
 
   <div class="actions">
@@ -148,6 +153,12 @@
     object-fit: cover;
     border-radius: 10px;
     background: var(--bg-soft);
+  }
+
+  .compact .media img {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
   }
 
   .actions {

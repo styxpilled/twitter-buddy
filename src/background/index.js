@@ -8,6 +8,7 @@
  */
 import { recordSightings, countPosts, pruneBefore } from "../lib/db.js";
 import { getRetentionHours, cutoffFor, onRetentionChange } from "../lib/settings.js";
+import { serve } from "../lib/messages.js";
 
 const ALARM = "prune";
 const PERIOD_MINUTES = 30;
@@ -25,25 +26,19 @@ async function pruneExpired() {
   return removed;
 }
 
-browser.runtime.onMessage.addListener((message) => {
-  switch (message?.type) {
-    case "posts":
-      return recordSightings(message.posts).then((result) => {
-        console.debug(`[twitter-buddy] +${result.added} new, ${result.updated} re-seen`);
-        return result;
-      });
-    case "count":
-      return countPosts();
-    case "prune":
-      return pruneExpired();
-    default:
-      return undefined;
-  }
+serve({
+  posts: (message) =>
+    recordSightings(message.posts).then((result) => {
+      console.debug(`[twitter-buddy] +${result.added} new, ${result.updated} re-seen`);
+      return result;
+    }),
+  count: countPosts,
+  prune: pruneExpired,
 });
 
-// Created on install/startup rather than at top level: this is an event page,
-// so top-level code re-runs every time it wakes, and re-creating an alarm
-// resets its period — a frequently-woken page would never reach the deadline.
+// Created on install/startup rather than at top level: this is an event page
+// (a service worker in Chrome), so top-level code re-runs every time it wakes,
+// and re-creating an alarm resets its period — a frequently-woken page would never reach the deadline.
 function scheduleAlarm() {
   browser.alarms.create(ALARM, { periodInMinutes: PERIOD_MINUTES });
 }

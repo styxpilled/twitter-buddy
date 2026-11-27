@@ -13,7 +13,7 @@
  *     avatar:    "https://…_normal.jpg",
  *     text:      "the post body",
  *     media:     ["https://…"],             // image / video-poster urls
- *     quoted:    { handle, text } | null,
+ *     quoted:    { handle, text, media } | null,
  *     repostedBy:"someone else" | null,
  *     postedAt:  1724500000000,             // when the post was written
  *     firstSeen: 1724600000000,             // when we first showed it to you
@@ -96,6 +96,9 @@ export async function recordSightings(posts) {
         }
         if (!existing.media?.length && post.media?.length) {
           existing.media = post.media;
+        }
+        if (post.quoted && !existing.quoted?.media?.length) {
+          existing.quoted = post.quoted;
         }
         store.put(existing);
         updated++;
