@@ -73,7 +73,7 @@ async function flush() {
 }
 
 function sweep() {
-  for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
+  for (const article of document.querySelectorAll("article:not(article article)")) {
     if (tracked.has(article)) continue;
     tracked.add(article);
     visibility.observe(article);

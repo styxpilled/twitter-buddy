@@ -5,54 +5,50 @@
  * parts of a post hydrate late, so any field can come back empty. The one
  * thing we refuse to guess is the tweet id — without it we skip the post
  * entirely rather than store a row we can't dedupe or link back to.
+ *
+ * A quoted post is a nested <article>, so every query is limited to elements
+ * that belong to this article and not to the quote inside it.
  */
+const PERMALINK = /^\/([^/]+)\/status\/(\d+)$/;
+const TWITTER_EPOCH = 1288834974657;
+
 export function parsePost(article) {
-  const permalink = findPermalink(article);
+  const permalink = own(article, 'a[href*="/status/"]').find((a) => PERMALINK.test(a.getAttribute("href")));
   if (!permalink) return null;
-
-  const id = permalink.href.match(/\/status\/(\d+)/)?.[1];
-  if (!id) return null;
-
-  const handle = permalink.href.match(/(?:x|twitter)\.com\/([^/]+)\/status\//)?.[1] ?? "";
-  const time = permalink.querySelector("time");
-  const textNodes = article.querySelectorAll('div[data-testid="tweetText"]');
+  const [, handle, id] = permalink.getAttribute("href").match(PERMALINK);
+  const quote = article.querySelector("article");
+  const quoted = quote ? parsePost(quote) : null;
 
   return {
     id,
     href: `https://x.com/${handle}/status/${id}`,
     handle,
-    name: displayName(article),
-    avatar: article.querySelector('div[data-testid^="Tweet-User-Avatar"] img')?.src ?? "",
-    text: textNodes[0]?.textContent ?? "",
+    name: own(article, `a[href="/${handle}"] div[dir="auto"]`)[0]?.textContent.trim() ?? "",
+    avatar: own(article, "img").find((img) => img.alt === `@${handle}`)?.src ?? "",
+    text: own(article, 'div[dir="auto"]').find((el) => !el.closest("a"))?.textContent ?? "",
     media: mediaUrls(article),
-    // A second tweetText inside the same article is the embedded quote.
-    quoted: textNodes.length > 1 ? { handle: quotedHandle(article), text: textNodes[1].textContent } : null,
-    repostedBy: article.querySelector('span[data-testid="socialContext"]')?.textContent ?? null,
-    postedAt: time?.dateTime ? Date.parse(time.dateTime) : null,
+    quoted: quoted ? { handle: quoted.handle, text: quoted.text } : null,
+    repostedBy: repostedBy(article),
+    postedAt: snowflakeTime(id),
     firstSeen: Date.now(),
   };
 }
 
-/** The timestamp link is the only anchor guaranteed to point at this post. */
-function findPermalink(article) {
-  for (const a of article.querySelectorAll('a[href*="/status/"]')) {
-    if (a.querySelector("time")) return a;
-  }
-  return null;
+function own(article, selector) {
+  return [...article.querySelectorAll(selector)].filter((el) => el.closest("article") === article);
 }
 
-function displayName(article) {
-  const el = article.querySelector('div[data-testid="User-Name"]');
-  if (!el) return "";
-  // User-Name holds "Name", "@handle" and the timestamp; the name is the
-  // first link's text.
-  return el.querySelector("a span")?.textContent?.trim() ?? el.textContent.split("@")[0].trim();
+/** Tweet ids hold their creation time in the top bits. */
+function snowflakeTime(id) {
+  return Number(BigInt(id) >> 22n) + TWITTER_EPOCH;
 }
 
-function quotedHandle(article) {
-  const links = [...article.querySelectorAll('a[href*="/status/"]')];
-  const inner = links[links.length - 1]?.getAttribute("href") ?? "";
-  return inner.match(/^\/([^/]+)\/status\//)?.[1] ?? "";
+// Not checked against the new markup: no repost was available to inspect.
+function repostedBy(article) {
+  const label = own(article, "span, a, div").find(
+    (el) => !el.children.length && /reposted$/i.test(el.textContent.trim()),
+  );
+  return label?.textContent.trim() ?? null;
 }
 
 function mediaUrls(article) {
