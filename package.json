@@ -1,6 +1,6 @@
 {
   "name": "twitter-buddy-2",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "description": "Firefox extension that logs every post you scroll past, so you can find it again.",
   "private": true,
   "scripts": {
@@ -12,7 +12,10 @@
     "dev:firefox": "run-p \"watch -- -m pages:firefox\" \"watch -- -m content:firefox\" \"watch -- -m background:firefox\"",
     "dev:chrome": "run-p \"watch -- -m pages:chrome\" \"watch -- -m content:chrome\" \"watch -- -m background:chrome\"",
     "start": "web-ext run --source-dir dist/firefox --url https://x.com/home",
-    "start:chrome": "web-ext run --target chromium --source-dir dist/chrome --url https://x.com/home"
+    "start:chrome": "web-ext run --target chromium --source-dir dist/chrome --url https://x.com/home",
+    "bump": "pnpm version --no-git-tag-version --no-git-checks",
+    "sign": "run-s build:firefox sign:firefox",
+    "sign:firefox": "node --env-file=.env node_modules/web-ext/bin/web-ext.js sign --channel unlisted --source-dir dist/firefox"
   },
   "keywords": [],
   "author": "",

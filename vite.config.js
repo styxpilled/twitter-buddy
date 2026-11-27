@@ -68,16 +68,22 @@ export default defineConfig(({ mode }) => {
   };
 });
 
-/** src/manifest.json is the Firefox manifest; Chrome gets a changed copy. */
+/**
+ * src/manifest.json is the Firefox manifest; Chrome gets a changed copy. The
+ * version comes from package.json.
+ */
 function manifest(target) {
   const source = root("src/manifest.json");
   return {
     name: "manifest",
     buildStart() {
       this.addWatchFile(source);
+      this.addWatchFile(root("package.json"));
     },
     generateBundle() {
-      const json = JSON.parse(readFileSync(source, "utf8"));
+      const { manifest_version, name, ...rest } = JSON.parse(readFileSync(source, "utf8"));
+      const { version } = JSON.parse(readFileSync(root("package.json"), "utf8"));
+      const json = { manifest_version, name, version, ...rest };
       if (target === "chrome") {
         delete json.browser_specific_settings;
         json.background = { service_worker: "background.js" };

@@ -1,7 +1,6 @@
 {
   "manifest_version": 3,
   "name": "Twitter Buddy",
-  "version": "0.1.0",
   "description": "Keeps a private, local log of every post you actually see, so you can find it again later.",
   "browser_specific_settings": {
     "gecko": {
